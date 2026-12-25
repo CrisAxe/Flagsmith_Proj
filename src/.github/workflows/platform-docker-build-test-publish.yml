@@ -1,0 +1,269 @@
+name: Platform Build Docker Images, Test, and Publish
+
+on:
+  push:
+    branches:
+      - main
+  release:
+    types:
+      - released
+
+permissions:
+  contents: read
+
+jobs:
+  docker-build-api:
+    name: Build API Image
+    permissions:
+      id-token: write
+      packages: write
+      pull-requests: write
+      security-events: write
+      contents: read
+    uses: ./.github/workflows/.reusable-docker-build.yml
+    with:
+      target: oss-api
+      image-name: flagsmith-api
+
+  docker-build-frontend:
+    name: Build Frontend Image
+    permissions:
+      id-token: write
+      packages: write
+      pull-requests: write
+      security-events: write
+      contents: read
+    uses: ./.github/workflows/.reusable-docker-build.yml
+    with:
+      target: oss-frontend
+      image-name: flagsmith-frontend
+
+  docker-build-unified:
+    name: Build Unified Image
+    permissions:
+      id-token: write
+      packages: write
+      pull-requests: write
+      security-events: write
+      contents: read
+    uses: ./.github/workflows/.reusable-docker-build.yml
+    with:
+      target: oss-unified
+      image-name: flagsmith
+
+  docker-build-private-cloud-api:
+    name: Build Private Cloud API Image
+    permissions:
+      id-token: write
+      packages: write
+      pull-requests: write
+      security-events: write
+      contents: read
+    uses: ./.github/workflows/.reusable-docker-build.yml
+    with:
+      target: private-cloud-api
+      image-name: flagsmith-private-cloud-api
+      codeartifact-login: true
+
+  docker-build-private-cloud:
+    name: Build Private Cloud Image
+    permissions:
+      id-token: write
+      packages: write
+      pull-requests: write
+      security-events: write
+      contents: read
+    uses: ./.github/workflows/.reusable-docker-build.yml
+    with:
+      target: private-cloud-unified
+      image-name: flagsmith-private-cloud
+      codeartifact-login: true
+
+  docker-build-api-test:
+    name: Build API Test Image
+    permissions:
+      id-token: write
+      packages: write
+      pull-requests: write
+      security-events: write
+      contents: read
+    uses: ./.github/workflows/.reusable-docker-build.yml
+    with:
+      target: api-test
+      image-name: flagsmith-api-test
+      scan: false
+
+  docker-build-api-private-test:
+    name: Build API Enterprise Test Image
+    permissions:
+      id-token: write
+      packages: write
+      pull-requests: write
+      security-events: write
+      contents: read
+    uses: ./.github/workflows/.reusable-docker-build.yml
+    with:
+      target: api-private-test
+      image-name: flagsmith-api-private-test
+      scan: false
+      codeartifact-login: true
+
+  docker-build-e2e:
+    name: Build E2E Image
+    permissions:
+      id-token: write
+      packages: write
+      pull-requests: write
+      security-events: write
+      contents: read
+    uses: ./.github/workflows/.reusable-docker-build.yml
+    with:
+      file: frontend/Dockerfile.e2e
+      image-name: flagsmith-e2e
+      scan: false
+
+  run-e2e-tests:
+    needs: [docker-build-api, docker-build-private-cloud-api, docker-build-e2e]
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+      pull-requests: write
+    uses: ./.github/workflows/.reusable-docker-e2e-tests.yml
+    with:
+      runs-on: ${{ matrix.runs-on }}
+      e2e-image: ${{ needs.docker-build-e2e.outputs.image }}
+      api-image: ${{ matrix.args.api-image }}
+      args: ${{ matrix.args.args }}
+      # Run visual regression on the enterprise E2E job (which runs all OSS + enterprise tests)
+      # on a single architecture only, and update baselines since this is the main branch.
+      visual-regression: ${{ matrix.runs-on == 'depot-ubuntu-latest-16' && contains(matrix.args.args, '@enterprise') }}
+      visual-regression-update: ${{ matrix.runs-on == 'depot-ubuntu-latest-16' && contains(matrix.args.args, '@enterprise') }}
+    secrets:
+      GCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SLACK_TOKEN: ${{ secrets.SLACK_TOKEN }}
+
+    strategy:
+      matrix:
+        runs-on: [depot-ubuntu-latest-16, depot-ubuntu-latest-arm-16]
+        args:
+          - api-image: ${{ needs.docker-build-api.outputs.image }}
+            args: --grep @oss
+          - api-image: ${{ needs.docker-build-private-cloud-api.outputs.image }}
+            args: --grep "@oss|@enterprise"
+
+  # Publish to dockerhub
+
+  docker-publish-api:
+    needs: [docker-build-api, run-e2e-tests]
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    uses: ./.github/workflows/.reusable-docker-publish.yml
+    if: github.event_name == 'release'
+    with:
+      environment: dockerhub
+      source-images: ${{ needs.docker-build-api.outputs.image }}
+      target-image: flagsmith-api
+    secrets: inherit
+
+  docker-publish-frontend:
+    needs: [docker-build-frontend, run-e2e-tests]
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    uses: ./.github/workflows/.reusable-docker-publish.yml
+    if: github.event_name == 'release'
+    with:
+      environment: dockerhub
+      source-images: ${{ needs.docker-build-frontend.outputs.image }}
+      target-image: flagsmith-frontend
+    secrets: inherit
+
+  docker-publish-unified:
+    needs: [docker-build-unified, run-e2e-tests]
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    uses: ./.github/workflows/.reusable-docker-publish.yml
+    if: github.event_name == 'release'
+    with:
+      environment: dockerhub
+      source-images: ${{ needs.docker-build-unified.outputs.image }}
+      target-image: flagsmith
+    secrets: inherit
+
+  docker-publish-private-cloud-api:
+    needs: [docker-build-private-cloud-api, run-e2e-tests]
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    uses: ./.github/workflows/.reusable-docker-publish.yml
+    if: github.event_name == 'release'
+    with:
+      environment: dockerhub
+      source-images: ${{ needs.docker-build-private-cloud-api.outputs.image }}
+      target-image: flagsmith-private-cloud-api
+    secrets: inherit
+
+  docker-publish-private-cloud:
+    needs: [docker-build-private-cloud, run-e2e-tests]
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    uses: ./.github/workflows/.reusable-docker-publish.yml
+    if: github.event_name == 'release'
+    with:
+      environment: dockerhub
+      source-images: ${{ needs.docker-build-private-cloud.outputs.image }}
+      target-image: flagsmith-private-cloud
+    secrets: inherit
+
+  # Publish to Quay.io
+
+  docker-publish-quay-enterprise:
+    needs: [docker-build-private-cloud, run-e2e-tests]
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    uses: ./.github/workflows/.reusable-docker-publish.yml
+    if: github.event_name == 'release'
+    with:
+      environment: quay
+      source-images: ${{ needs.docker-build-private-cloud.outputs.image }}
+      target-image: flagsmith-enterprise
+    secrets: inherit
+
+  docker-publish-quay-enterprise-api:
+    needs: [docker-build-private-cloud-api, run-e2e-tests]
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    uses: ./.github/workflows/.reusable-docker-publish.yml
+    if: github.event_name == 'release'
+    with:
+      environment: quay
+      source-images: ${{ needs.docker-build-private-cloud-api.outputs.image }}
+      target-image: flagsmith-enterprise-api
+    secrets: inherit
+
+  docker-publish-quay-frontend:
+    needs: [docker-build-frontend, run-e2e-tests]
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    uses: ./.github/workflows/.reusable-docker-publish.yml
+    if: github.event_name == 'release'
+    with:
+      environment: quay
+      source-images: ${{ needs.docker-build-frontend.outputs.image }}
+      target-image: flagsmith-frontend
+    secrets: inherit

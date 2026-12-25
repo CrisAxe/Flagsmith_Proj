@@ -1,0 +1,27 @@
+name: API Deploy to Production ECS
+
+on:
+  push:
+    tags:
+      - '*'
+    paths:
+      - api/**
+      - .github/**
+      - infrastructure/aws/production/**
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-ecs:
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/.reusable-deploy-ecs.yml
+    with:
+      environment: production
+    secrets: inherit
