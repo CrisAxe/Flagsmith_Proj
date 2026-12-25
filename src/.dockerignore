@@ -13,3 +13,11 @@ Dockerfile
 .ebextensions
 .direnv
 .github
+**/*.pem
+**/*.key
+**/.env*
+**/node_modules
+**/__pycache__
+**/.venv
+**/build
+**/dist

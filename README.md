@@ -16,4 +16,6 @@
 
 ## Design decisions
 
+- Upstream change: `src/.dockerignore` now also excludes keys, `.env` files, dependency and build folders from the images.
+
 ## AI usage
