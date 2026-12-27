@@ -34,6 +34,14 @@ Open http://localhost:8080. Stop it with `docker compose down` (add `-v` to dele
 
 ## Deploy
 
+### Platform (dev)
+
+```bash
+cd ../platform
+terraform init
+terraform workspace new dev
+terraform apply -var-file=dev.tfvars
+```
 ### Cluster (dev)
 
 ```bash
