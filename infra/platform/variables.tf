@@ -83,3 +83,17 @@ variable "api_resources" {
     limits   = map(string)
   })
 }
+
+
+variable "frontend_replicas" {
+  description = "Number of frontend Pods."
+  type        = number
+}
+
+variable "frontend_resources" {
+  description = "CPU and memory of the frontend."
+  type = object({
+    requests = map(string)
+    limits   = map(string)
+  })
+}
