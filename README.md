@@ -5,7 +5,14 @@
 ## Prerequisites
 
 ## Build
+API image:
 
+```bash
+docker build -f api/Dockerfile -t flagsmith-api:dev src
+trivy image --output trivy-api.txt flagsmith-api:dev
+```
+
+Scanned with Trivy 0.77.0 on 2026-12-27.
 ## Run locally
 
 ## Deploy
