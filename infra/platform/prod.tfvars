@@ -5,3 +5,9 @@ db_resources = {
   requests = { cpu = "250m", memory = "512Mi" }
   limits   = { cpu = "1", memory = "1Gi" }
 }
+
+api_replicas = 2
+api_resources = {
+  requests = { cpu = "250m", memory = "512Mi" }
+  limits   = { cpu = "1500m", memory = "1536Mi" }
+}
