@@ -11,3 +11,9 @@ api_resources = {
   requests = { cpu = "100m", memory = "384Mi" }
   limits   = { cpu = "1", memory = "1Gi" }
 }
+
+frontend_replicas = 1
+frontend_resources = {
+  requests = { cpu = "50m", memory = "128Mi" }
+  limits   = { cpu = "500m", memory = "384Mi" }
+}
