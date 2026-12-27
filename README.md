@@ -42,6 +42,24 @@ terraform init
 terraform workspace new dev
 terraform apply -var-file=dev.tfvars
 ```
+
+### Platform (dev)
+
+Create the secret file from the example. It is ignored by Git.
+
+```bash
+cd ../platform
+cp secrets-dev.tfvars.example secrets-dev.tfvars
+```
+
+Edit `secrets-dev.tfvars` and replace both `change-me` values.
+The database password may only contain letters and numbers.
+
+```bash
+terraform init
+terraform workspace new dev
+terraform apply -var-file=dev.tfvars -var-file=secrets-dev.tfvars
+```
 ### Cluster (dev)
 
 ```bash
