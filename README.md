@@ -34,6 +34,17 @@ Open http://localhost:8080. Stop it with `docker compose down` (add `-v` to dele
 
 ## Deploy
 
+### Cluster (dev)
+
+```bash
+cd infra/cluster
+terraform init
+terraform workspace new dev
+terraform apply -var-file=dev.tfvars
+terraform apply -var-file=dev.tfvars
+```
+
+The second apply is needed on a new cluster: minikube enables `default-storageclass` and `storage-provisioner` by itself, and this apply turns them off.
 ## Verify
 
 ## Clean up
@@ -43,5 +54,8 @@ Open http://localhost:8080. Stop it with `docker compose down` (add `-v` to dele
 - Upstream change: `src/.dockerignore` now also excludes keys, `.env` files, dependency and build folders from the images.
 
 - The frontend server is packed into one file with esbuild, so the final image needs no `node_modules`.
+
+- Calico is the CNI so that NetworkPolicies are enforced.
+- `local-path` is the only StorageClass, so the database volume claim has one default to use.
 
 ## AI usage
