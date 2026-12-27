@@ -1,0 +1,83 @@
+# Settings shared by the migrate and api services
+x-api-env: &api-env
+  DATABASE_URL: postgresql://flagsmith:${POSTGRES_PASSWORD:?set it in .env}@db:5432/flagsmith
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set it in .env}
+  DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+  FLAGSMITH_DOMAIN: localhost:8000
+  FLAGSMITH_FRONTEND_URL: http://localhost:8080
+  CORS_ORIGIN_ALLOW_ALL: "false"
+  CORS_ALLOWED_ORIGINS: http://localhost:8080
+  ENVIRONMENT: production
+  USE_POSTGRES_FOR_ANALYTICS: "true"
+  TASK_RUN_METHOD: SEPARATE_THREAD
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: flagsmith
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: flagsmith
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flagsmith -d flagsmith"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Creates the tables once, then stops
+  migrate:
+    image: flagsmith-api:dev
+    command: ["migrate"]
+    environment: *api-env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: flagsmith-api:dev
+    build:
+      context: ./src
+      dockerfile: ../api/Dockerfile
+    restart: unless-stopped
+    environment: *api-env
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "flagsmith", "healthcheck", "http"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  frontend:
+    image: flagsmith-frontend:dev
+    build:
+      context: ./src
+      dockerfile: ../frontend/Dockerfile
+    restart: unless-stopped
+    environment:
+      # The address the browser uses, not the one inside Docker
+      FLAGSMITH_API_URL: http://localhost:8000/api/v1/
+      # Local runs use plain HTTP
+      USE_SECURE_COOKIES: "false"
+    ports:
+      - "8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:

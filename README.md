@@ -22,6 +22,16 @@ trivy image --output trivy-frontend.txt flagsmith-frontend:dev
 Scanned with Trivy 0.77.0 on 2026-12-27.
 ## Run locally
 
+Copy `.env.example` to `.env` and replace both values with random ones (`openssl rand -hex 32`).
+
+```bash
+docker compose build
+docker compose up -d
+docker compose ps -a
+```
+
+Open http://localhost:8080. Stop it with `docker compose down` (add `-v` to delete the data).
+
 ## Deploy
 
 ## Verify
