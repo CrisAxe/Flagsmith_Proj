@@ -57,3 +57,29 @@ variable "django_secret_key" {
   type        = string
   sensitive   = true
 }
+
+
+variable "public_host" {
+  description = "Host name the browser uses to reach the Gateway."
+  type        = string
+  default     = "localhost"
+}
+
+variable "public_port" {
+  description = "Port the browser uses to reach the Gateway."
+  type        = number
+  default     = 8080
+}
+
+variable "api_replicas" {
+  description = "Number of API Pods."
+  type        = number
+}
+
+variable "api_resources" {
+  description = "CPU and memory of the API."
+  type = object({
+    requests = map(string)
+    limits   = map(string)
+  })
+}
