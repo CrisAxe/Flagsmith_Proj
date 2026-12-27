@@ -66,4 +66,6 @@ The second apply is needed on a new cluster: minikube enables `default-storagecl
 - Calico is the CNI so that NetworkPolicies are enforced.
 - `local-path` is the only StorageClass, so the database volume claim has one default to use.
 
+- Each image tag is a hash of the files the image is built from, so a code change gives a new tag and Kubernetes rolls out the new image.
+- `scripts/load-image.sh` loads the images into minikube and fails if the image is not there afterwards.
 ## AI usage
