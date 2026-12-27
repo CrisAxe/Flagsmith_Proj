@@ -86,4 +86,9 @@ The second apply is needed on a new cluster: minikube enables `default-storagecl
 
 - Each image tag is a hash of the files the image is built from, so a code change gives a new tag and Kubernetes rolls out the new image.
 - `scripts/load-image.sh` loads the images into minikube and fails if the image is not there afterwards.
+
+- On a new cluster, CoreDNS and other system Pods can start before Calico is ready.
+  They get an address outside the Calico network and DNS stops working.
+  `scripts/fix-pod-network.sh`, run by Terraform, restarts them once Calico is ready.
+  
 ## AI usage
