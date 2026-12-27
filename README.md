@@ -32,4 +32,6 @@ Scanned with Trivy 0.77.0 on 2026-12-27.
 
 - Upstream change: `src/.dockerignore` now also excludes keys, `.env` files, dependency and build folders from the images.
 
+- The frontend server is packed into one file with esbuild, so the final image needs no `node_modules`.
+
 ## AI usage
